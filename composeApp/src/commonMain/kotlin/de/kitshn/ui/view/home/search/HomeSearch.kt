@@ -31,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import de.kitshn.KitshnViewModel
 import de.kitshn.ui.dialog.recipe.RecipeLinkDialog
 import de.kitshn.ui.dialog.recipe.rememberRecipeLinkDialogState
@@ -55,7 +54,6 @@ fun HomeSearchTopBar(
     scrollBehavior: SearchBarScrollBehavior
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val keyboardController = LocalSoftwareKeyboardController.current
 
     val selectionModeState = rememberSelectionModeState<Int>()
 
@@ -94,7 +92,6 @@ fun HomeSearchTopBar(
             textFieldState = textFieldState,
             searchBarState = searchBarState,
             onSearch = {
-                keyboardController?.hide()
                 state.query = it
             },
             placeholder = { Text(stringResource(Res.string.home_search_tandoor)) },
@@ -166,6 +163,11 @@ fun HomeSearchTopBar(
                 state = state,
                 selectionModeState = selectionModeState,
                 onClick = {
+                    // Workaround: LocalSoftwareKeyboardController.hide() doesn't work on iOS.
+                    // Collapsing the search bar dismisses the keyboard as a side effect.
+                    coroutineScope.launch {
+                        searchBarState.animateToCollapsed()
+                    }
                     recipeLinkDialogState.open(it)
                 }
             )
